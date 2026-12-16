@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>おでかけ逆算帖</title>
+  <style>
+    :root {
+      --bg-outer: #f8ecee;
+      --accent-rose: #d96b88;
+      --accent-rose-dark: #b44b68;
+      --ink: #3b2d32;
+      --ink-muted: #7c676e;
+      --border-soft: #f2ccd6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Yu Gothic UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      color: var(--ink);
+      background: var(--bg-outer);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    /* PC：猫ちゃんフレームを活かした正方形ステージ */
+    .frame-stage {
+      position: relative;
+      width: min(92vw, 760px);
+      aspect-ratio: 1 / 1;
+      background-image: url("./cat_frame.png");
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+      background-position: center;
+      border-radius: 24px;
+      box-shadow: 0 18px 40px rgba(155, 75, 98, 0.16);
+    }
+
+    .frame-inner {
+      position: absolute;
+      top: 14%;
+      left: 14%;
+      right: 14%;
+      bottom: 14%;
+      overflow-y: auto;
+      padding: 10px 12px 12px;
+      scrollbar-width: thin;
+      scrollbar-color: #eabcc9 transparent;
+    }
+
+    .mobile-cat-banner,
+    .mobile-top-pattern,
+    .mobile-bottom-pattern {
+      display: none;
+    }
+
+    header.app-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1.5px dashed var(--border-soft);
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent-rose-dark);
+    }
+
+    .home-station-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    select,
+    input[type="text"],
+    input[type="date"],
+    input[type="time"],
+    input[type="number"] {
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.94);
+      border: 1.5px solid #ecc4cf;
+      border-radius: 8px;
+      padding: 4px 8px;
+      outline: none;
+    }
+
+    select:focus,
+    input:focus {
+      border-color: var(--accent-rose);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 6px 10px;
+      border: 1.5px solid #ecc4cf;
+      border-radius: 10px;
+      background: rgba(255, 247, 249, 0.92);
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-rose);
+      border-color: var(--accent-rose);
+      color: #ffffff;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 10px;
+      background: rgba(255, 252, 253, 0.85);
+      padding: 9px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      margin-bottom: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .field label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .form-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    button.btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 11px;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent-rose);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-rose-dark);
+    }
+
+    .btn-sub {
+      background: #fce4ec;
+      color: var(--ink);
+    }
+
+    .btn-sub:hover {
+      background: #f8cddb;
+    }
+
+    .btn-danger {
+      background: #ffe0e6;
+      color: #9e2a45;
+    }
+
+    .btn-danger:hover {
+      background: #ffc7d3;
+    }
+
+    .schedule-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .schedule-picker select {
+      flex: 1;
+      min-width: 170px;
+    }
+
+    .result-card {
+      width: 72%;
+      background: rgba(255, 250, 252, 0.9);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-line;
+      min-height: 108px;
+      border: 1.5px solid #e9b8c6;
+      margin-bottom: 8px;
+    }
+
+    .line-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      max-width: 74%;
+    }
+
+    .line-links-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .line-btn {
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid #eabcc9;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .template-row,
+    .add-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .add-row input[type="text"] {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .check-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #f0cbd5;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent-rose);
+      cursor: pointer;
+    }
+
+    .check-item.done span {
+      text-decoration: line-through;
+      color: var(--ink-muted);
+    }
+
+    /* モバイル：横幅いっぱい＋上下に柄が見える余白を追加 */
+    @media (max-width: 640px) {
+      body {
+        padding: 12px 10px 18px;
+        align-items: stretch;
+        background:
+          linear-gradient(180deg, rgba(255, 244, 248, 0.85) 0%, rgba(248, 236, 238, 0.92) 100%),
+          url("./cat_frame.png");
+        background-size: cover;
+        background-position: center;
+      }
+
+      .frame-stage {
+        width: 100%;
+        aspect-ratio: auto;
+        background-image: none;
+        background-color: transparent;
+        border: none;
+        border-radius: 22px;
+        box-shadow: none;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      /* 上部の花＆リボン柄余白 */
+      .mobile-top-pattern {
+        display: block;
+        height: 54px;
+        border-radius: 18px;
+        background-image: url("./cat_frame.png");
+        background-size: 115% auto;
+        background-position: center top;
+        border: 2px solid #f2ccd6;
+        box-shadow: 0 6px 16px rgba(155, 75, 98, 0.12);
+      }
+
+      /* 中央のメインシート */
+      .frame-inner {
+        position: static;
+        overflow: visible;
+        padding: 14px;
+        background: rgba(255, 253, 254, 0.94);
+        border: 2px solid #f2ccd6;
+        border-radius: 20px;
+        box-shadow: 0 10px 26px rgba(155, 75, 98, 0.13);
+      }
+
+      /* 下部の花＆猫ちゃん柄余白 */
+      .mobile-bottom-pattern {
+        display: block;
+        height: 92px;
+        border-radius: 18px;
+        background-image: url("./cat_frame.png");
+        background-size: 135% auto;
+        background-position: 82% bottom;
+        border: 2px solid #f2ccd6;
+        box-shadow: 0 8px 20px rgba(155, 75, 98, 0.14);
+      }
+
+      .mobile-cat-banner {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #fff5f8;
+        border: 1.5px solid #f2ccd6;
+        border-radius: 14px;
+        padding: 8px 10px;
+        margin-bottom: 10px;
+      }
+
+      .mobile-cat-thumb {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        background-image: url("./cat_frame.png");
+        background-size: 320% 320%;
+        background-position: 92% 94%;
+        border: 1.5px solid #eabcc9;
+        flex-shrink: 0;
+      }
+
+      .mobile-cat-text {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--accent-rose-dark);
+        line-height: 1.4;
+      }
+
+      select,
+      input[type="text"],
+      input[type="date"],
+      input[type="time"],
+      input[type="number"] {
+        font-size: 14px;
+        padding: 7px 9px;
+      }
+
+      .tab-btn {
+        font-size: 13px;
+        padding: 9px 10px;
+      }
+
+      button.btn {
+        font-size: 13px;
+        padding: 8px 12px;
+      }
+
+      .result-card,
+      .line-links {
+        width: 100%;
+        max-width: 100%;
+        font-size: 13px;
+      }
+
+      .check-list {
+        max-height: none;
+      }
+
+      .check-item {
+        font-size: 13px;
+        padding: 9px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame-stage">
+    <div class="mobile-top-pattern" aria-hidden="true"></div>
+
+    <div class="frame-inner">
+      <div class="mobile-cat-banner">
+        <div class="mobile-cat-thumb" aria-hidden="true"></div>
+        <div class="mobile-cat-text">おでかけ逆算帖<br /><span style="font-size: 11px; color: var(--ink-muted); font-weight: 600;">出発・支度・天気・持ち物をひとまとめ</span></div>
+      </div>
+
+      <header class="app-header">
+        <h1 class="app-title">おでかけ逆算帖</h1>
+        <div class="home-station-box">
+          <label for="homeStation">出発駅</label>
+          <select id="homeStation"></select>
+        </div>
+      </header>
+
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="schedule">スケジュール・逆算</button>
+        <button type="button" class="tab-btn" data-tab="check">持ち物チェック</button>
+      </div>
+
+      <section id="panel-schedule" class="tab-panel active">
+        <div class="form-grid">
+          <div class="field">
+            <label for="fDate">日付</label>
+            <input id="fDate" type="date" />
+          </div>
+          <div class="field">
+            <label for="fTime">到着時刻</label>
+            <input id="fTime" type="time" value="18:00" />
+          </div>
+          <div class="field">
+            <label for="fTitle">用事</label>
+            <input id="fTitle" type="text" placeholder="例：カフェ、ライブなど" />
+          </div>
+          <div class="field">
+            <label for="fDest">目的地（駅）</label>
+            <select id="fDest"></select>
+          </div>
+          <div class="field">
+            <label for="fMove">移動（分）</label>
+            <input id="fMove" type="number" value="60" min="0" />
+          </div>
+          <div class="field">
+            <label for="fPrep">支度（分）</label>
+            <input id="fPrep" type="number" value="45" min="0" />
+          </div>
+          <div class="field">
+            <label for="fBuffer">余裕（分）</label>
+            <input id="fBuffer" type="number" value="15" min="0" />
+          </div>
+          <div class="form-actions">
+            <button type="button" id="addScheduleBtn" class="btn btn-primary">登録する</button>
+          </div>
+        </div>
+
+        <div class="schedule-picker">
+          <select id="scheduleSelect"></select>
+          <button type="button" id="refreshWeatherBtn" class="btn btn-sub">天気を更新</button>
+          <button type="button" id="deleteScheduleBtn" class="btn btn-danger">削除</button>
+        </div>
+
+        <div id="detailBox" class="result-card">予定を選ぶと、ここに逆算結果と天気が出ます</div>
+        <div id="lineBtns" class="line-links"></div>
+      </section>
+
+      <section id="panel-check" class="tab-panel">
+        <div class="template-row">
+          <span style="font-size: 11px; font-weight: 700; color: var(--ink-muted);">テンプレ：</span>
+          <button type="button" class="btn btn-sub" data-template="ライブ用">ライブ用</button>
+          <button type="button" class="btn btn-sub" data-template="日常用">日常用</button>
+          <button type="button" class="btn btn-sub" data-template="仕事・訓練用">仕事・訓練用</button>
+        </div>
+
+        <div class="add-row">
+          <input id="newItemInput" type="text" placeholder="持ち物を追加" />
+          <button type="button" id="addItemBtn" class="btn btn-primary">追加</button>
+          <button type="button" id="resetChecksBtn" class="btn btn-sub">全解除</button>
+        </div>
+
+        <div id="checkList" class="check-list"></div>
+      </section>
+    </div>
+
+    <div class="mobile-bottom-pattern" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "odekake_gyakusan_cho_v1";
+
+    const AREAS = {
+      "池袋・豊島区": [35.7295, 139.7109],
+      "渋谷区": [35.6580, 139.7016],
+      "新宿区": [35.6938, 139.7034],
+      "千代田・丸の内": [35.6812, 139.7671],
+      "品川区": [35.6285, 139.7388],
+      "目黒区": [35.6415, 139.6982],
+      "世田谷区": [35.6466, 139.6532],
+      "中野区": [35.7074, 139.6639],
+      "杉並区": [35.6994, 139.6365],
+      "練馬区": [35.7356, 139.6517],
+      "板橋区": [35.7512, 139.7093],
+      "北区・赤羽": [35.7775, 139.7209],
+      "足立区": [35.7750, 139.8046],
+      "江東区・豊洲": [35.6736, 139.7967],
+      "墨田区・押上": [35.7100, 139.8107],
+      "台東区・上野": [35.7141, 139.7774],
+      "大田区・蒲田": [35.5623, 139.7161],
+      "武蔵野市・吉祥寺": [35.7028, 139.5799],
+      "立川市": [35.7137, 139.4130],
+      "町田市": [35.5467, 139.4387],
+      "さいたま市・大宮": [35.9063, 139.6239],
+      "さいたま市・浦和": [35.8586, 139.6572],
+      "川越市": [35.9251, 139.4858],
+      "川崎市": [35.5308, 139.7029],
+      "横浜市": [35.4658, 139.6223],
+      "千葉市": [35.6073, 140.1063],
+      "船橋市": [35.6947, 139.0006],
+      "越谷市": [35.8911, 139.7909],
+      "春日部市": [35.9753, 139.7520],
+      "草加市": [35.8255, 139.8055],
+    };
+
+    const STATIONS = {
+      "池袋": ["池袋・豊島区", ["JR山手線", "JR埼京線", "西武池袋線", "東武東上線", "東京メトロ丸ノ内線", "東京メトロ有楽町線", "東京メトロ副都心線"]],
+      "渋谷": ["渋谷区", ["JR山手線", "JR埼京線", "東急東横線", "東急田園都市線", "京王井の頭線", "東京メトロ銀座線", "東京メトロ半蔵門線", "東京メトロ副都心線"]],
+      "新宿": ["新宿区", ["JR山手線", "JR中央線", "JR埼京線", "小田急線", "京王線", "西武新宿線", "東京メトロ丸ノ内線", "都営新宿線", "都営大江戸線"]],
+      "高田馬場": ["新宿区", ["JR山手線", "西武新宿線", "東京メトロ東西線"]],
+      "東京": ["千代田・丸の内", ["JR山手線", "JR中央線", "JR京浜東北線", "東京メトロ丸ノ内線"]],
+      "品川": ["品川区", ["JR山手線", "JR京浜東北線", "京急線"]],
+      "目黒": ["目黒区", ["JR山手線", "東急目黒線", "東京メトロ南北線", "都営三田線"]],
+      "下北沢": ["世田谷区", ["小田急線", "京王井の頭線"]],
+      "中野": ["中野区", ["JR中央線", "東京メトロ東西線"]],
+      "吉祥寺": ["武蔵野市・吉祥寺", ["JR中央線", "京王井の頭線"]],
+      "赤羽": ["北区・赤羽", ["JR京浜東北線", "JR埼京線", "JR宇都宮線", "JR高崎線"]],
+      "北千住": ["足立区", ["JR常磐線", "東武スカイツリーライン", "東京メトロ日比谷線", "東京メトロ千代田線", "つくばエクスプレス"]],
+      "豊洲": ["江東区・豊洲", ["東京メトロ有楽町線", "ゆりかもめ"]],
+      "押上": ["墨田区・押上", ["東京メトロ半蔵門線", "都営浅草線", "東武スカイツリーライン", "京成押上線"]],
+      "上野": ["台東区・上野", ["JR山手線", "JR京浜東北線", "JR常磐線", "東京メトロ銀座線", "東京メトロ日比谷線"]],
+      "蒲田": ["大田区・蒲田", ["JR京浜東北線", "東急池上線", "東急多摩川線"]],
+      "立川": ["立川市", ["JR中央線", "JR南武線", "多摩モノレール"]],
+      "町田": ["町田市", ["JR横浜線", "小田急線"]],
+      "大宮": ["さいたま市・大宮", ["JR京浜東北線", "JR宇都宮線", "JR高崎線", "JR埼京線", "東武アーバンパークライン"]],
+      "浦和": ["さいたま市・浦和", ["JR京浜東北線", "JR宇都宮線", "JR高崎線"]],
+      "武蔵浦和": ["さいたま市・浦和", ["JR埼京線", "JR武蔵野線"]],
+      "川越": ["川越市", ["JR川越線", "東武東上線", "西武新宿線"]],
+      "川崎": ["川崎市", ["JR京浜東北線", "JR東海道線", "JR南武線", "京急線"]],
+      "横浜": ["横浜市", ["JR京浜東北線", "JR東海道線", "JR横須賀線", "東急東横線", "京急線", "相鉄線"]],
+      "千葉": ["千葉市", ["JR総武線", "JR京葉線", "京成線"]],
+      "船橋": ["船橋市", ["JR総武線", "東武アーバンパークライン", "京成線"]],
+      "南越谷": ["越谷市", ["JR武蔵野線"]],
+      "新越谷": ["越谷市", ["東武スカイツリーライン"]],
+      "越谷": ["越谷市", ["東武スカイツリーライン"]],
+      "春日部": ["春日部市", ["東武スカイツリーライン", "東武アーバンパークライン"]],
+      "草加": ["草加市", ["東武スカイツリーライン"]],
+    };
+
+    const LINE_INFO = {
+      "JR": "https://traininfo.jreast.co.jp/train_info/kanto.aspx",
+      "東京メトロ": "https://www.tokyometro.jp/unkou/",
+      "都営": "https://www.kotsu.metro.tokyo.jp/subway/schedule/",
+      "東急": "https://www.tokyu.co.jp/unten2/unten.html",
+      "京王": "https://www.keio.co.jp/unkou/unkou_pc.html",
+      "小田急": "https://www.odakyu.jp/unkou/",
+      "西武": "https://www.seiburailway.jp/railways/info/",
+      "東武": "https://www.tobu.co.jp/service/status/",
+      "京急": "https://unkou.keikyu.co.jp/",
+      "京成": "https://www.keisei.co.jp/keisei/tetudou/unkou/",
+      "相鉄": "https://www.sotetsu.co.jp/train/status/",
+      "ゆりかもめ": "https://www.yurikamome.co.jp/ride-guidance/operation-information.html",
+      "つくばエクスプレス": "https://www.mir.co.jp/service_info/",
+      "多摩モノレール": "https://www.tama-monorail.co.jp/",
+    };
+    const YAHOO_KANTO = "https://transit.yahoo.co.jp/diainfo/area/4";
+
+    const WMO = {
+      0: "快晴", 1: "晴れ", 2: "晴れ時々くもり", 3: "くもり",
+      45: "霧", 48: "霧", 51: "霧雨", 53: "霧雨", 55: "霧雨",
+      61: "雨", 63: "雨", 65: "大雨", 66: "みぞれ", 67: "みぞれ",
+      71: "雪", 73: "雪", 75: "大雪", 77: "雪",
+      80: "にわか雨", 81: "にわか雨", 82: "激しいにわか雨",
+      85: "にわか雪", 86: "にわか雪", 95: "雷雨", 96: "雷雨", 99: "雷雨",
+    };
+
+    const TEMPLATES = {
+      "ライブ用": ["チケット（スマホ）", "現金（ドリンク代）", "モバイルバッテリー", "バンドTシャツ", "ポイントカード", "耳栓", "タオル", "飲み物"],
+      "日常用": ["財布", "スマホ", "鍵", "ハンカチ", "ティッシュ", "エコバッグ"],
+      "仕事・訓練用": ["筆記用具", "ノート", "充電器", "水筒", "昼ごはん"],
+    };
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            home_station: parsed.home_station || "南越谷",
+            schedules: Array.isArray(parsed.schedules) ? parsed.schedules : [],
+            checklist: Array.isArray(parsed.checklist) ? parsed.checklist : [],
+          };
+        }
+      } catch (_) {}
+      return { home_station: "南越谷", schedules: [], checklist: [] };
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+    }
+
+    function lineInfoUrl(line) {
+      for (const [key, url] of Object.entries(LINE_INFO)) {
+        if (line.startsWith(key)) return url;
+      }
+      return YAHOO_KANTO;
+    }
+
+    async function fetchWeather(area) {
+      if (state.weatherCache[area]) return state.weatherCache[area];
+      const [lat, lon] = AREAS[area];
+      const url =
+        "https://api.open-meteo.com/v1/forecast" +
+        `?latitude=${lat}&longitude=${lon}` +
+        "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+        "&timezone=Asia%2FTokyo&forecast_days=7";
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("weather fetch failed");
+      const json = await res.json();
+      const daily = json.daily;
+      const map = {};
+      daily.time.forEach((day, idx) => {
+        map[day] = {
+          weather: WMO[daily.weather_code[idx]] ?? "不明",
+          max: daily.temperature_2m_max[idx],
+          min: daily.temperature_2m_min[idx],
+          rain: daily.precipitation_probability_max[idx],
+        };
+      });
+      state.weatherCache[area] = map;
+      return map;
+    }
+
+    function formatHhMm(dateObj) {
+      const hh = String(dateObj.getHours()).padStart(2, "0");
+      const mm = String(dateObj.getMinutes()).padStart(2, "0");
+      return `${hh}:${mm}`;
+    }
+
+    const state = {
+      data: loadData(),
+      weatherCache: {},
+      selectedIndex: null,
+    };
+
+    const els = {
+      homeStation: document.getElementById("homeStation"),
+      fDate: document.getElementById("fDate"),
+      fTime: document.getElementById("fTime"),
+      fTitle: document.getElementById("fTitle"),
+      fDest: document.getElementById("fDest"),
+      fMove: document.getElementById("fMove"),
+      fPrep: document.getElementById("fPrep"),
+      fBuffer: document.getElementById("fBuffer"),
+      addScheduleBtn: document.getElementById("addScheduleBtn"),
+      scheduleSelect: document.getElementById("scheduleSelect"),
+      refreshWeatherBtn: document.getElementById("refreshWeatherBtn"),
+      deleteScheduleBtn: document.getElementById("deleteScheduleBtn"),
+      detailBox: document.getElementById("detailBox"),
+      lineBtns: document.getElementById("lineBtns"),
+      newItemInput: document.getElementById("newItemInput"),
+      addItemBtn: document.getElementById("addItemBtn"),
+      resetChecksBtn: document.getElementById("resetChecksBtn"),
+      checkList: document.getElementById("checkList"),
+    };
+
+    function initSelectors() {
+      const stations = Object.keys(STATIONS).sort();
+      els.homeStation.innerHTML = "";
+      els.fDest.innerHTML = "";
+
+      stations.forEach((st) => {
+        const opt1 = document.createElement("option");
+        opt1.value = st;
+        opt1.textContent = st;
+        els.homeStation.appendChild(opt1);
+
+        const opt2 = document.createElement("option");
+        opt2.value = st;
+        opt2.textContent = st;
+        els.fDest.appendChild(opt2);
+      });
+
+      const savedHome = state.data.home_station;
+      els.homeStation.value = STATIONS[savedHome] ? savedHome : stations[0];
+      els.fDest.value = STATIONS["渋谷"] ? "渋谷" : stations[0];
+
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      els.fDate.value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    function refreshScheduleList() {
+      els.scheduleSelect.innerHTML = "";
+      if (!state.data.schedules.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "まだ予定がありません";
+        els.scheduleSelect.appendChild(opt);
+        state.selectedIndex = null;
+        return;
+      }
+
+      state.data.schedules.forEach((s, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = `${s.arrive} ${s.title} → ${s.dest}`;
+        els.scheduleSelect.appendChild(opt);
+      });
+
+      if (state.selectedIndex === null || state.selectedIndex >= state.data.schedules.length) {
+        state.selectedIndex = 0;
+      }
+      els.scheduleSelect.value = String(state.selectedIndex);
+    }
+
+    async function showDetail(idx) {
+      if (idx === null || !state.data.schedules[idx]) {
+        els.detailBox.textContent = "予定を選ぶと、ここに逆算結果と天気が出ます";
+        els.lineBtns.innerHTML = "";
+        return;
+      }
+
+      state.selectedIndex = idx;
+      refreshScheduleList();
+
+      const s = state.data.schedules[idx];
+      const arrive = new Date(s.arrive.replace(" ", "T"));
+      const depart = new Date(arrive.getTime() - (s.move + s.buffer) * 60000);
+      const prepStart = new Date(depart.getTime() - s.prep * 60000);
+      const home = state.data.home_station || "";
+      const [area, destLines] = STATIONS[s.dest];
+
+      const lines = [
+        `【${s.title}】 ${s.arrive} に ${s.dest} 到着`,
+        `出発（${home}）→ 目的地（${s.dest}）`,
+        "",
+        `支度開始 ${formatHhMm(prepStart)}`,
+        `出発する ${formatHhMm(depart)} （移動${s.move}分＋余裕${s.buffer}分）`,
+        `到着   ${formatHhMm(arrive)}`,
+        "",
+        `天気（${area}）：取得中...`,
+      ];
+      els.detailBox.textContent = lines.join("\n");
+
+      const day = s.arrive.slice(0, 10);
+      try {
+        const weatherMap = await fetchWeather(area);
+        const w = weatherMap[day];
+        if (w) {
+          const umbrella = (w.rain ?? 0) >= 40 ? "傘を持っていこう" : "傘はたぶん不要";
+          lines[lines.length - 1] =
+            `天気（${area}）：${w.weather} ${w.min}℃〜${w.max}℃ 降水確率${w.rain}% → ${umbrella}`;
+        } else {
+          lines[lines.length - 1] = `天気（${area}）：7日より先なのでまだ分かりません`;
+        }
+      } catch (_) {
+        lines[lines.length - 1] = "天気：取得できませんでした（ネット接続を確認）";
+      }
+      els.detailBox.textContent = lines.join("\n");
+
+      els.lineBtns.innerHTML = "";
+      const homeLines = STATIONS[home]?.[1] || [];
+      const uniqueLines = Array.from(new Set([...homeLines, ...destLines]));
+      if (uniqueLines.length) {
+        const label = document.createElement("span");
+        label.className = "line-links-label";
+        label.textContent = "運行情報";
+        els.lineBtns.appendChild(label);
+
+        uniqueLines.forEach((ln) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "line-btn";
+          btn.textContent = ln;
+          btn.addEventListener("click", () => window.open(lineInfoUrl(ln), "_blank", "noopener"));
+          els.lineBtns.appendChild(btn);
+        });
+      }
+    }
+
+    function addSchedule() {
+      const dateStr = els.fDate.value.trim();
+      const timeStr = els.fTime.value.trim();
+      const move = Number(els.fMove.value);
+      const prep = Number(els.fPrep.value);
+      const bufferM = Number(els.fBuffer.value);
+      const dest = els.fDest.value.trim();
+      const title = els.fTitle.value.trim() || "（無題）";
+
+      if (!dateStr || !timeStr || Number.isNaN(move) || Number.isNaN(prep) || Number.isNaN(bufferM)) {
+        alert("日付・時刻・分数の形式を確認してください");
+        return;
+      }
+      if (!STATIONS[dest]) {
+        alert("目的地はリストから駅を選んでください");
+        return;
+      }
+
+      const arriveStr = `${dateStr} ${timeStr}`;
+      state.data.schedules.push({
+        arrive: arriveStr,
+        title,
+        dest,
+        move,
+        prep,
+        buffer: bufferM,
+      });
+      state.data.schedules.sort((a, b) => a.arrive.localeCompare(b.arrive));
+      state.selectedIndex = state.data.schedules.findIndex(
+        (item) => item.arrive === arriveStr && item.title === title && item.dest === dest
+      );
+      saveData();
+      refreshScheduleList();
+      showDetail(state.selectedIndex);
+    }
+
+    function deleteSchedule() {
+      if (state.selectedIndex === null) return;
+      state.data.schedules.splice(state.selectedIndex, 1);
+      state.selectedIndex = state.data.schedules.length ? 0 : null;
+      saveData();
+      refreshScheduleList();
+      showDetail(state.selectedIndex);
+    }
+
+    function renderChecks() {
+      els.checkList.innerHTML = "";
+      state.data.checklist.forEach((item, idx) => {
+        const row = document.createElement("label");
+        row.className = "check-item" + (item.done ? " done" : "");
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = Boolean(item.done);
+        cb.addEventListener("change", () => {
+          state.data.checklist[idx].done = cb.checked;
+          saveData();
+          renderChecks();
+        });
+
+        const text = document.createElement("span");
+        text.textContent = item.name;
+
+        row.appendChild(cb);
+        row.appendChild(text);
+        els.checkList.appendChild(row);
+      });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`panel-${btn.dataset.tab}`).classList.add("active");
+      });
+    });
+
+    els.homeStation.addEventListener("change", () => {
+      state.data.home_station = els.homeStation.value;
+      saveData();
+      if (state.selectedIndex !== null) showDetail(state.selectedIndex);
+    });
+
+    els.addScheduleBtn.addEventListener("click", addSchedule);
+    els.scheduleSelect.addEventListener("change", () => {
+      const idx = Number(els.scheduleSelect.value);
+      if (!Number.isNaN(idx)) showDetail(idx);
+    });
+    els.refreshWeatherBtn.addEventListener("click", () => {
+      state.weatherCache = {};
+      if (state.selectedIndex !== null) showDetail(state.selectedIndex);
+    });
+    els.deleteScheduleBtn.addEventListener("click", deleteSchedule);
+
+    document.querySelectorAll("[data-template]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tpl = TEMPLATES[btn.dataset.template] || [];
+        state.data.checklist = tpl.map((name) => ({ name, done: false }));
+        saveData();
+        renderChecks();
+      });
+    });
+
+    els.addItemBtn.addEventListener("click", () => {
+      const val = els.newItemInput.value.trim();
+      if (!val) return;
+      state.data.checklist.push({ name: val, done: false });
+      els.newItemInput.value = "";
+      saveData();
+      renderChecks();
+    });
+
+    els.resetChecksBtn.addEventListener("click", () => {
+      state.data.checklist.forEach((item) => { item.done = false; });
+      saveData();
+      renderChecks();
+    });
+
+    initSelectors();
+    refreshScheduleList();
+    renderChecks();
+    if (state.selectedIndex !== null) {
+      showDetail(state.selectedIndex);
+    }
+  </script>
+</body>
+</html>
