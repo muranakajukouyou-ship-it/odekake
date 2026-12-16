@@ -1,0 +1,47 @@
+{
+  "home_station": "北千住",
+  "schedules": [
+    {
+      "arrive": "2026-12-16 18:00",
+      "title": "（無題）",
+      "dest": "渋谷",
+      "move": 60,
+      "prep": 45,
+      "buffer": 15
+    },
+    {
+      "arrive": "2026-12-16 18:00",
+      "title": "live",
+      "dest": "渋谷",
+      "move": 60,
+      "prep": 45,
+      "buffer": 15
+    }
+  ],
+  "checklist": [
+    {
+      "name": "財布",
+      "done": false
+    },
+    {
+      "name": "スマホ",
+      "done": false
+    },
+    {
+      "name": "鍵",
+      "done": false
+    },
+    {
+      "name": "ハンカチ",
+      "done": false
+    },
+    {
+      "name": "ティッシュ",
+      "done": false
+    },
+    {
+      "name": "エコバッグ",
+      "done": false
+    }
+  ]
+}
